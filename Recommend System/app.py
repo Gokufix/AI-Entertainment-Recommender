@@ -1,5 +1,7 @@
 """A small Flask login example. Run this file in PyCharm to start the website."""
 
+"""A small Flask login example. Run this file in PyCharm to start the website."""
+
 from pathlib import Path
 from contextlib import closing
 import secrets
@@ -122,13 +124,10 @@ def signup():
             except sqlite3.IntegrityError:
                 error = "That username or email is already registered."
             else:
-                return redirect(url_for("login", created="yes"))
+                return redirect(url_for('login', created='yes'))
+    return render_template('page.html', page='signup', error=error, username=username, email=email)
 
-    # The password fields are always left empty when showing the form again.
-    return render_template("page.html", page="signup", error=error, username=username)
-
-
-@app.route("/login", methods=["GET", "POST"])
+@app.route('/login', methods=['GET', 'POST'])
 def login():
     error = None
     username = ""

@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+/Recommend System/ratings_1_tmdb_ids_no_blanks.csv
+/Recommend System/ratings_2_tmdb_ids_no_blanks.csv
+/Recommend System/system.db
+/Recommend System/pytorch_hybrid_outputs_full
+/Recommend System/.session_secret
