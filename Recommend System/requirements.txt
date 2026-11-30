@@ -1,0 +1,9 @@
+Flask>=3.1,<4
+gunicorn
+numpy
+pandas
+scikit-learn
+sentence-transformers
+torch
+requests
+dotenv
