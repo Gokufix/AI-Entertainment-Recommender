@@ -1,0 +1,485 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Discover | MovieMatch</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/discover.css') }}">
+</head>
+
+<body>
+
+<header class="site-header">
+    <a href="/" class="logo">
+        Movie<span>Match</span>
+    </a>
+
+    <a href="/" class="home-link">Home</a>
+    <a href="{{ url_for('rate_page') }}" class="home-link">Rate Movies</a>
+</header>
+
+<main class="discover-container">
+
+    <h1 class="discover-title">
+        Recommended For You
+    </h1>
+
+    <p class="discover-subtitle">
+        Movies picked just for you, powered by AI.
+    </p>
+
+    <div id="loading">
+        <div class="spinner"></div>
+        <p>Finding movies you'll love...</p>
+    </div>
+
+    <div class="movie-grid" id="movie-grid"></div>
+
+<!-- Movie details popup -->
+<div id="movie-modal" class="movie-modal" hidden>
+    <div class="modal-content"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="modal-title">
+
+        <button
+            id="close-modal"
+            class="modal-close"
+            type="button"
+            aria-label="Close movie details">
+            &times;
+        </button>
+
+        <div class="modal-layout">
+            <img
+                id="modal-poster"
+                class="modal-poster"
+                alt="Movie poster">
+
+            <div class="modal-information">
+                <h2 id="modal-title"></h2>
+
+                <p id="modal-genres"></p>
+
+                <p id="modal-description"></p>
+
+                <section class="watch-section">
+                    <h3>Where to Watch</h3>
+
+                    <p id="watch-loading" hidden>
+                        Checking streaming availability...
+                    </p>
+
+                    <div id="watch-providers"></div>
+
+                    <a
+                        id="watch-link"
+                        href="#"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        hidden>
+                        View watching options on TMDB
+                    </a>
+
+                    <p class="watch-credit">
+                        Streaming availability data provided by JustWatch.
+                    </p>
+                </section>
+
+                <p id="modal-rating"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+    <p id="error-message" style="display: none;">
+        Couldn't load recommendations.
+        Please try refreshing the page.
+    </p>
+
+</main>
+
+<footer class="site-footer">
+    <span>MovieMatch</span>
+    <span>Made for the love of movies.</span>
+</footer>
+
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+    const loading = document.getElementById("loading");
+    const grid = document.getElementById("movie-grid");
+    const errorMessage =
+        document.getElementById("error-message");
+    
+    const modal = document.getElementById("movie-modal");
+    const closeModalButton = document.getElementById("close-modal");
+
+    let previousFocus = null;
+
+    function closeMovieModal() {
+        modal.hidden = true;
+        document.body.style.overflow = "";
+
+        if (previousFocus) {
+            previousFocus.focus();
+        }
+    }
+    
+
+    async function loadWatchProviders(movie) {
+        const container = document.getElementById("watch-providers");
+        const loading = document.getElementById("watch-loading");
+        const link = document.getElementById("watch-link");
+
+        container.replaceChildren();
+        loading.hidden = false;
+        link.hidden = true;
+
+        try {
+            const mediaType = movie.media_type || "movie";
+
+            const response = await fetch(
+                `/api/watch-providers/${mediaType}/${movie.movie_id}`
+            );
+
+            if (!response.ok) {
+                throw new Error("Watch provider request failed");
+            }
+
+            const data = await response.json();
+
+            // Don't update the popup if another movie was opened
+            if (modal.hidden || modal.dataset.movieKey !==
+                `${mediaType}:${movie.movie_id}`) return;
+
+            const categories = [
+                ["Streaming", data.streaming],
+                ["Free", data.free],
+                ["With Ads", data.ads],
+                ["Rent", data.rent],
+                ["Buy", data.buy]
+            ];
+
+            let foundProviders = false;
+
+            for (const [label, providers] of categories) {
+                if (!providers || providers.length === 0) continue;
+
+                foundProviders = true;
+
+                const heading = document.createElement("h4");
+                heading.textContent = label;
+                container.appendChild(heading);
+
+                const row = document.createElement("div");
+                row.className = "provider-row";
+
+                for (const provider of providers) {
+                    const item = document.createElement("div");
+                    item.className = "provider-item";
+
+                    if (provider.logo) {
+                        const img = document.createElement("img");
+                        img.src = provider.logo;
+                        img.alt = provider.name;
+                        img.loading = "lazy";
+                        item.appendChild(img);
+                    }
+
+                    const name = document.createElement("span");
+                    name.textContent = provider.name;
+                    item.appendChild(name);
+
+                    row.appendChild(item);
+                }
+
+                container.appendChild(row);
+            }
+
+            if (!foundProviders) {
+                container.textContent =
+                    "No streaming availability listed for the US.";
+            }
+
+            if (data.link) {
+                link.href = data.link;
+                link.hidden = false;
+            }
+
+        } catch (error) {
+            console.error(error);
+            if (!modal.hidden &&
+                modal.dataset.movieKey ===
+                `${movie.media_type || "movie"}:${movie.movie_id}`) {
+                container.textContent =
+                    "Streaming availability is temporarily unavailable.";
+            }
+        } finally {
+            if (!modal.hidden &&
+                modal.dataset.movieKey ===
+                `${movie.media_type || "movie"}:${movie.movie_id}`) {
+                loading.hidden = true;
+            }
+        }
+    }
+
+
+    async function loadWatchProviders(movie) {
+        const container = document.getElementById("watch-providers");
+        const loading = document.getElementById("watch-loading");
+        const link = document.getElementById("watch-link");
+
+        container.replaceChildren();
+        loading.hidden = false;
+        link.hidden = true;
+
+        try {
+            const mediaType = movie.media_type || "movie";
+
+            const response = await fetch(
+                `/api/watch-providers/${mediaType}/${movie.movie_id}`
+            );
+
+            if (!response.ok) {
+                throw new Error("Watch provider request failed");
+            }
+
+            const data = await response.json();
+
+            // Don't update the popup if another movie was opened
+            if (modal.hidden || modal.dataset.movieKey !==
+                `${mediaType}:${movie.movie_id}`) return;
+
+            const categories = [
+                ["Streaming", data.streaming],
+                ["Free", data.free],
+                ["With Ads", data.ads],
+                ["Rent", data.rent],
+                ["Buy", data.buy]
+            ];
+
+            let foundProviders = false;
+
+            for (const [label, providers] of categories) {
+                if (!providers || providers.length === 0) continue;
+
+                foundProviders = true;
+
+                const heading = document.createElement("h4");
+                heading.textContent = label;
+                container.appendChild(heading);
+
+                const row = document.createElement("div");
+                row.className = "provider-row";
+
+                for (const provider of providers) {
+                    const item = document.createElement("div");
+                    item.className = "provider-item";
+
+                    if (provider.logo) {
+                        const img = document.createElement("img");
+                        img.src = provider.logo;
+                        img.alt = provider.name;
+                        img.loading = "lazy";
+                        item.appendChild(img);
+                    }
+
+                    const name = document.createElement("span");
+                    name.textContent = provider.name;
+                    item.appendChild(name);
+
+                    row.appendChild(item);
+                }
+
+                container.appendChild(row);
+            }
+
+            if (!foundProviders) {
+                container.textContent =
+                    "No streaming availability listed for the US.";
+            }
+
+            if (data.link) {
+                link.href = data.link;
+                link.hidden = false;
+            }
+
+        } catch (error) {
+            console.error(error);
+            if (!modal.hidden &&
+                modal.dataset.movieKey ===
+                `${movie.media_type || "movie"}:${movie.movie_id}`) {
+                container.textContent =
+                    "Streaming availability is temporarily unavailable.";
+            }
+        } finally {
+            if (!modal.hidden &&
+                modal.dataset.movieKey ===
+                `${movie.media_type || "movie"}:${movie.movie_id}`) {
+                loading.hidden = true;
+            }
+        }
+    }
+
+
+
+    function openMovieModal(movie) {
+        previousFocus = document.activeElement;
+
+        const poster = document.getElementById("modal-poster");
+
+        if (movie.poster_url) {
+            poster.src = movie.poster_url;
+            poster.alt = `${movie.title} poster`;
+            poster.hidden = false;
+        } else {
+            poster.removeAttribute("src");
+            poster.hidden = true;
+        }
+
+        document.getElementById("modal-title").textContent =
+            movie.title || "Untitled";
+
+        document.getElementById("modal-genres").textContent =
+            Array.isArray(movie.genres) && movie.genres.length
+                ? movie.genres.join(" • ")
+                : "Genres unavailable";
+
+        document.getElementById("modal-description").textContent =
+            movie.overview || "No description available.";
+
+        document.getElementById("modal-rating").textContent =
+            typeof movie.rating === "number"
+                ? `TMDB Rating: ${movie.rating.toFixed(1)}/10`
+                : "TMDB Rating: N/A";
+
+        modal.hidden = false;
+        modal.dataset.movieKey =
+            `${movie.media_type || "movie"}:${movie.movie_id}`;
+
+        loadWatchProviders(movie);
+        document.body.style.overflow = "hidden";
+        closeModalButton.focus();
+    }
+
+    closeModalButton.addEventListener("click", closeMovieModal);
+
+    modal.addEventListener("click", (event) => {
+        if (event.target === modal) {
+            closeMovieModal();
+        }
+    });
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !modal.hidden) {
+            closeMovieModal();
+        }
+
+        // Keep keyboard focus inside the open dialog
+        if (event.key === "Tab" && !modal.hidden) {
+            const focusable = [
+                ...modal.querySelectorAll(
+                    'button:not([disabled]), a[href], input:not([disabled])'
+                )
+            ];
+
+            if (!focusable.length) return;
+
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        }
+    });
+
+
+    try {
+        const response = await fetch("/api/recommendations");
+
+        if (!response.ok) {
+            throw new Error("Failed to load recommendations");
+        }
+
+        const data = await response.json();
+
+        for (const movie of data.movies) {
+            const card = document.createElement("div");
+            card.className = "movie-card";
+            card.tabIndex = 0;
+            card.setAttribute("role", "button");
+            card.setAttribute("aria-label", `View details for ${movie.title}`);
+
+            card.addEventListener("click", () => {
+                openMovieModal(movie);
+            });
+
+            card.addEventListener("keydown", (event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    openMovieModal(movie);
+                }
+            });
+
+            if (movie.poster_url) {
+                const poster = document.createElement("img");
+                poster.src = movie.poster_url;
+                poster.alt = `${movie.title} poster`;
+                poster.loading = "lazy";
+                card.appendChild(poster);
+            }
+
+            const title = document.createElement("h3");
+            title.textContent = movie.title || "Untitled";
+            card.appendChild(title);
+
+            const overview = document.createElement("p");
+            const description = movie.overview || "";
+
+            overview.textContent =
+                description.length > 140
+                    ? description.slice(0, 140) + "..."
+                    : description;
+
+            card.appendChild(overview);
+
+            const rating = document.createElement("p");
+
+            rating.textContent =
+                "TMDB Rating: " +
+                (typeof movie.rating === "number"
+                    ? movie.rating.toFixed(1)
+                    : "N/A");
+
+            card.appendChild(rating);
+
+            grid.appendChild(card);
+        }
+
+        if (data.movies.length === 0) {
+            grid.textContent =
+                "No recommendations available yet.";
+        }
+
+    } catch (error) {
+        console.error(error);
+        errorMessage.style.display = "block";
+    } finally {
+        loading.style.display = "none";
+    }
+});
+</script>
+
+</body>
+</html>
