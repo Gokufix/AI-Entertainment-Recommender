@@ -1134,22 +1134,18 @@ def make_parser() -> argparse.ArgumentParser:
         "--data",
         default="system.db"
     )
-
     update_parser.add_argument(
         "--output",
         default="pytorch_hybrid_outputs_full"
     )
-
     update_parser.add_argument(
         "--cpu",
         action="store_true"
     )
-
     update_parser.set_defaults(
         function=update_command
     )
     return parser
-
 
 if __name__ == "__main__":
     arguments = make_parser().parse_args()

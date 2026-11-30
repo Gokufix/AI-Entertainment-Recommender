@@ -14,14 +14,13 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from pytorch_hybrid_recommender import load_engine
 from tmdb_service import get_movie_details, get_watch_providers, search_movies
 
-recommender = None
+recommender = load_engine("pytorch_hybrid_outputs_full")
 
 def get_recommender():
     global recommender
 
     if recommender is None:
-        recommender = load_engine(
-            "pytorch_hybrid_outputs_full"
+        recommender = load_engine("pytorch_hybrid_outputs_full"
         )
 
     return recommender
